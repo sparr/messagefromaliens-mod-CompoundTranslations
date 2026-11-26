@@ -17,6 +17,9 @@ namespace CompoundTranslations
         {
             public string Word;
             public string Slot;
+            // The glyph's word when marked. Draw.Write reuses glyph objects, so a glyph showing
+            // another word is no longer this part.
+            public string Drawn;
         }
 
         // The composition line's part glyphs drawn now, with the part and position each shows.
@@ -62,6 +65,15 @@ namespace CompoundTranslations
                 Mark(drawn[i + 4], structure, 0);
                 Mark(drawn[i + 6], structure, 1);
             }
+            // Write labeled the reused glyphs before this postfix dropped them, so a label may
+            // still show a positional translation.
+            foreach (var ac in stale)
+            {
+                if (ac != null && !parts.ContainsKey(ac))
+                {
+                    ac.UpdateEarthText();
+                }
+            }
         }
 
         private static bool Matches(List<AlienCharacter> drawn, int i)
@@ -83,16 +95,18 @@ namespace CompoundTranslations
             {
                 return;
             }
-            parts[ac] = new Part { Word = structure.Parts[i], Slot = slot };
+            parts[ac] = new Part { Word = structure.Parts[i], Slot = slot, Drawn = ac.alien_txt };
             ac.UpdateEarthText();
         }
+
+        private static bool Current(AlienCharacter ac, Part p) => ac.sector == "lefttext" && ac.alien_txt == p.Drawn;
 
         // UpdateEarthText postfix: shows the positional translation in the label.
         internal static void Apply(AlienCharacter ac)
         {
             if (ac?.txt == null || !ac.showtxt || ac.txt.isFocused || ModFields.InUse(ac.txt)
                 || !Plugin.Visible || Global.testword
-                || !parts.TryGetValue(ac, out var p))
+                || !parts.TryGetValue(ac, out var p) || !Current(ac, p))
             {
                 return;
             }
@@ -108,7 +122,7 @@ namespace CompoundTranslations
         internal static void AfterStartEdit(AlienCharacter ac, bool ran)
         {
             editing.Remove(ac);
-            if (!ran || ac?.txt == null || !parts.TryGetValue(ac, out var p))
+            if (!ran || ac?.txt == null || !parts.TryGetValue(ac, out var p) || !Current(ac, p))
             {
                 return;
             }

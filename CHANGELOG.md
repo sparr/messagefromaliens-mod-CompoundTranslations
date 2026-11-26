@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed a position translation staying on another glyph after the left panel changes pages.
+
 ## [0.4.0](https://github.com/sparr/messagefromaliens-mod-CompoundTranslations/releases/tag/v0.4.0) - 2026-11-23
 
 - A compound's parts can be labeled and edited by their position translations, and hints include the compound's word type.
