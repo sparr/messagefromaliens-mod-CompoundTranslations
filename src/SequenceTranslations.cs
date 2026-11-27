@@ -90,6 +90,8 @@ namespace CompoundTranslations
         private sealed class Label
         {
             public TMP_InputField Field;
+            // Hides the label without disabling it, while Interface Tweaks shows labels only on hover.
+            public CanvasGroup Group;
             public Occurrence Occ;
             public readonly List<LineRenderer> Lines = new List<LineRenderer>();
         }
@@ -177,6 +179,7 @@ namespace CompoundTranslations
                     Refresh();
                 }
                 PositionLabels();
+                ApplyHoverOnly();
             }
             catch (Exception e)
             {
@@ -223,7 +226,7 @@ namespace CompoundTranslations
         private static void UpdateReveal()
         {
             Occurrence next = null;
-            if (Plugin.RevealOnHover.Value && Enabled && Plugin.Visible && editing == null && pending == null && !labels.Exists(l => ModFields.InUse(l.Field)))
+            if (Plugin.RevealOnHover.Value && !HoverOnly.On && Enabled && Plugin.Visible && editing == null && pending == null && !labels.Exists(l => ModFields.InUse(l.Field)))
             {
                 var ac = Plugin.GlyphUnderMouse();
                 if (ac != null && cellOf.TryGetValue(ac, out var at))
@@ -243,6 +246,61 @@ namespace CompoundTranslations
                 revealed = next;
                 needsRender = true;
             }
+        }
+
+        // While Interface Tweaks shows labels only on hover, a run's label shows only while the
+        // mouse is over one of the run's glyphs or the label, or while the label is in use.
+        private static void ApplyHoverOnly()
+        {
+            var on = HoverOnly.On && Plugin.Visible;
+            Occurrence over = null;
+            if (on)
+            {
+                var ac = Plugin.GlyphUnderMouse();
+                if (ac != null && covering.TryGetValue(ac, out var occ))
+                {
+                    over = occ;
+                }
+                else
+                {
+                    Vector2 mouse = Input.mousePosition;
+                    var l = labels.Find(x => x.Occ != null && x.Field != null && x.Field.gameObject.activeInHierarchy
+                        && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)x.Field.transform, mouse, EventCamera(x.Field)));
+                    over = l?.Occ;
+                }
+            }
+            foreach (var l in labels)
+            {
+                if (l.Field == null)
+                {
+                    continue;
+                }
+                var visible = !on || l == editing || ModFields.InUse(l.Field) || (over != null && l.Occ == over);
+                if (l.Group == null)
+                {
+                    if (visible)
+                    {
+                        continue;
+                    }
+                    l.Group = l.Field.GetComponent<CanvasGroup>();
+                    if (l.Group == null)
+                    {
+                        l.Group = l.Field.gameObject.AddComponent<CanvasGroup>();
+                    }
+                }
+                var alpha = visible ? 1f : 0f;
+                if (l.Group.alpha != alpha)
+                {
+                    l.Group.alpha = alpha;
+                }
+            }
+        }
+
+        // The camera for a field's screen-space tests: none for an overlay canvas.
+        private static Camera EventCamera(TMP_InputField field)
+        {
+            var canvas = field.GetComponentInParent<Canvas>();
+            return canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
         }
 
         // TMP_InputField.OnPointerDown prefix. A press on a glyph's label or a run's label that
