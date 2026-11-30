@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.5.0](https://github.com/sparr/messagefromaliens-mod-CompoundTranslations/releases/tag/v0.5.0) - 2026-11-30
+
 - With Interface Tweaks' hover translations on, a run's translation shows while the mouse is over the run.
 - Fixed a position translation staying on another glyph after the left panel changes pages.
 
